@@ -1,0 +1,12 @@
+# Elasticsearch 9 Entitlements 策略，对应旧版的 plugin-security.policy。
+# 本插件未模块化（无 module-info.java），授权统一声明在 ALL-UNNAMED 下。
+ALL-UNNAMED:
+  # ansj 支持通过 http:// / https:// 加载远程词典（PathToStream -> Url2Stream）。
+  # 只使用本地词典时可以删除此项，避免安装插件时出现额外的权限确认提示。
+  - outbound_network
+
+  # 默认只能读取 ES config 目录和插件自身目录。若词典/配置文件放在其他路径，
+  # 取消注释并改成实际目录（不能写 "/" 或 ES 安装目录，启动校验会拒绝）。
+  # - files:
+  #     - path: "/opt/elasticsearch/ansj-dicts"
+  #       mode: read

@@ -11,7 +11,6 @@ import org.ansj.splitWord.analysis.ToAnalysis;
 import org.ansj.util.MyStaticValue;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.elasticsearch.SpecialPermission;
 import org.elasticsearch.common.collect.ImmutableOpenMap;
 import org.elasticsearch.common.settings.Settings;
 import org.elasticsearch.env.Environment;
@@ -25,8 +24,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.security.AccessController;
-import java.security.PrivilegedAction;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -115,29 +112,25 @@ public class AnsjElasticConfigurator {
      * @param printErr
      */
     private void initConfig(String path, boolean printErr) {
-        SpecialPermission.check();
-        AccessController.doPrivileged((PrivilegedAction<Void>) () -> {
-            try (BufferedReader br = IOUtil.getReader(PathToStream.stream(path), "utf-8")) {
-                String temp;
-                int index;
-                while ((temp = br.readLine()) != null) {
-                    if (StringUtil.isBlank(temp) || temp.trim().charAt(0) == '#' || !temp.contains("=")) {
-                        continue;
-                    }
-
-                    index = temp.indexOf('=');
-
-                    MyStaticValue.ENV.put(temp.substring(0, index).trim(), temp.substring(index + 1).trim());
+        try (BufferedReader br = IOUtil.getReader(PathToStream.stream(path), "utf-8")) {
+            String temp;
+            int index;
+            while ((temp = br.readLine()) != null) {
+                if (StringUtil.isBlank(temp) || temp.trim().charAt(0) == '#' || !temp.contains("=")) {
+                    continue;
                 }
-            } catch (Exception e) {
-                if (printErr) {
-                    LOG.error("{} load err: {}", path, e);
-                } else {
-                    LOG.warn("{} load err", path);
-                }
+
+                index = temp.indexOf('=');
+
+                MyStaticValue.ENV.put(temp.substring(0, index).trim(), temp.substring(index + 1).trim());
             }
-            return null;
-        });
+        } catch (Exception e) {
+            if (printErr) {
+                LOG.error("{} load err: {}", path, e);
+            } else {
+                LOG.warn("{} load err", path);
+            }
+        }
     }
 
     private void preheat() {
@@ -226,54 +219,50 @@ public class AnsjElasticConfigurator {
      * @param key
      */
     public void reloadLibrary(String key) {
-        SpecialPermission.check();
-        AccessController.doPrivileged((PrivilegedAction<Void>) () -> {
-            if (key.startsWith(DicLibrary.DEFAULT)) {
-                if (MyStaticValue.ENV.containsKey(key)) {
-                    DicLibrary.reload(key);
-                    LOG.info("reload DicLibrary: {}", key);
-                } else if (DicLibrary.keys().contains(key)) {
-                    Optional.ofNullable(DicLibrary.get(key)).ifPresent(SmartForest::clear);
-                    LOG.info("clear DicLibrary: {}", key);
-                } else {
-                    LOG.warn("DicLibrary[{}] not found", key);
-                }
-            } else if (key.startsWith(StopLibrary.DEFAULT)) {
-                if (MyStaticValue.ENV.containsKey(key)) {
-                    StopLibrary.reload(key);
-                    LOG.info("reload StopLibrary: {}", key);
-                } else if (StopLibrary.keys().contains(key)) {
-                    Optional.ofNullable(StopLibrary.get(key)).ifPresent(StopRecognition::clear);
-                    LOG.info("clear StopLibrary: {}", key);
-                } else {
-                    LOG.warn("StopLibrary[{}] not found", key);
-                }
-            } else if (key.startsWith(SynonymsLibrary.DEFAULT)) {
-                if (MyStaticValue.ENV.containsKey(key)) {
-                    SynonymsLibrary.reload(key);
-                    LOG.info("reload SynonymsLibrary: {}", key);
-                } else if (SynonymsLibrary.keys().contains(key)) {
-                    Optional.ofNullable(SynonymsLibrary.get(key)).ifPresent(SmartForest::clear);
-                    LOG.info("clear SynonymsLibrary: {}", key);
-                } else {
-                    LOG.warn("SynonymsLibrary[{}] not found", key);
-                }
-            } else if (key.startsWith(AmbiguityLibrary.DEFAULT)) {
-                if (MyStaticValue.ENV.containsKey(key)) {
-                    AmbiguityLibrary.reload(key);
-                    LOG.info("reload AmbiguityLibrary: {}", key);
-                } else if (AmbiguityLibrary.keys().contains(key)) {
-                    Optional.ofNullable(AmbiguityLibrary.get(key)).ifPresent(SmartForest::clear);
-                    LOG.info("clear AmbiguityLibrary: {}", key);
-                } else {
-                    LOG.warn("AmbiguityLibrary[{}] not found", key);
-                }
-            } else if (key.startsWith(CrfLibrary.DEFAULT)) {
-                CrfLibrary.reload(key);
-                LOG.info("reload CrfLibrary: {}", key);
+        if (key.startsWith(DicLibrary.DEFAULT)) {
+            if (MyStaticValue.ENV.containsKey(key)) {
+                DicLibrary.reload(key);
+                LOG.info("reload DicLibrary: {}", key);
+            } else if (DicLibrary.keys().contains(key)) {
+                Optional.ofNullable(DicLibrary.get(key)).ifPresent(SmartForest::clear);
+                LOG.info("clear DicLibrary: {}", key);
+            } else {
+                LOG.warn("DicLibrary[{}] not found", key);
             }
-            return null;
-        });
+        } else if (key.startsWith(StopLibrary.DEFAULT)) {
+            if (MyStaticValue.ENV.containsKey(key)) {
+                StopLibrary.reload(key);
+                LOG.info("reload StopLibrary: {}", key);
+            } else if (StopLibrary.keys().contains(key)) {
+                Optional.ofNullable(StopLibrary.get(key)).ifPresent(StopRecognition::clear);
+                LOG.info("clear StopLibrary: {}", key);
+            } else {
+                LOG.warn("StopLibrary[{}] not found", key);
+            }
+        } else if (key.startsWith(SynonymsLibrary.DEFAULT)) {
+            if (MyStaticValue.ENV.containsKey(key)) {
+                SynonymsLibrary.reload(key);
+                LOG.info("reload SynonymsLibrary: {}", key);
+            } else if (SynonymsLibrary.keys().contains(key)) {
+                Optional.ofNullable(SynonymsLibrary.get(key)).ifPresent(SmartForest::clear);
+                LOG.info("clear SynonymsLibrary: {}", key);
+            } else {
+                LOG.warn("SynonymsLibrary[{}] not found", key);
+            }
+        } else if (key.startsWith(AmbiguityLibrary.DEFAULT)) {
+            if (MyStaticValue.ENV.containsKey(key)) {
+                AmbiguityLibrary.reload(key);
+                LOG.info("reload AmbiguityLibrary: {}", key);
+            } else if (AmbiguityLibrary.keys().contains(key)) {
+                Optional.ofNullable(AmbiguityLibrary.get(key)).ifPresent(SmartForest::clear);
+                LOG.info("clear AmbiguityLibrary: {}", key);
+            } else {
+                LOG.warn("AmbiguityLibrary[{}] not found", key);
+            }
+        } else if (key.startsWith(CrfLibrary.DEFAULT)) {
+            CrfLibrary.reload(key);
+            LOG.info("reload CrfLibrary: {}", key);
+        }
     }
 
     /**
